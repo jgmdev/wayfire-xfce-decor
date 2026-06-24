@@ -49,7 +49,17 @@ meson compile -C build
 
 ## Install
 
-Install the plugin and metadata into Wayfire's system plugin directories:
+Install the plugin and metadata into Wayfire's plugin directories:
+
+```sh
+sudo meson install -C build
+```
+
+This places the module, metadata, and WCM icon in the locations reported by
+Wayfire's pkg-config files. To install into a system prefix, configure the
+build with `meson setup -Dprefix=/usr build` first.
+
+Alternatively, copy the files manually:
 
 ```sh
 sudo cp build/src/libxfce-decor.so /usr/lib/wayfire/libxfce-decor.so

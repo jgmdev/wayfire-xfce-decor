@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 jgmdev <jgmdev@gmail.com>
+
 #include <wayfire/core.hpp>
 #include <wayfire/debug.hpp>
 #include <wayfire/geometry.hpp>
@@ -31,7 +34,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cerrno>
 #include <cmath>
 #include <cctype>
 #include <cstdio>
@@ -784,7 +786,7 @@ static image_t load_icon_image(const std::string& app_id, int size)
 {
     const auto icon_name = desktop_icon_for_app(app_id);
     const auto icon_path = find_icon_file(icon_name.empty() ? app_id : icon_name);
-    LOGW("xfce-decor: icon lookup app_id=", app_id, " icon_name=", icon_name,
+    LOGD("xfce-decor: icon lookup app_id=", app_id, " icon_name=", icon_name,
         " icon_theme=", read_current_icon_theme_name(), " icon_path=", icon_path.value_or(""));
     if (!icon_path)
     {
@@ -1164,7 +1166,7 @@ struct xfwm_theme_t
         }
 
         theme->load_xfconf();
-        LOGW("xfce-decor: xfwm theme configured=", configured,
+        LOGD("xfce-decor: xfwm theme configured=", configured,
             " gtk=", gtk_theme, " selected=", theme_name, " dir=", theme->theme_dir);
 
         theme->resolve_colors();
@@ -1292,7 +1294,7 @@ struct xfwm_theme_t
         const auto gtk_gsettings = gsettings_string("org.gnome.desktop.interface", "gtk-theme").value_or("");
         const auto gtk_theme = read_current_gtk_theme_name();
         auto scheme = load_gtk_color_scheme(gtk_theme);
-        LOGW("xfce-decor: gtk theme xfconf=", gtk_xfconf, " gsettings=", gtk_gsettings,
+        LOGD("xfce-decor: gtk theme xfconf=", gtk_xfconf, " gsettings=", gtk_gsettings,
             " selected=", gtk_theme, " colors=", scheme.size());
         auto get = [&] (const std::string& key, const std::string& fallback)
         {
@@ -1306,7 +1308,7 @@ struct xfwm_theme_t
         const auto selected_fg = get("selected_fg_color", rc["active_text_color"]);
         const auto insensitive_bg = get("insensitive_bg_color", rc["inactive_color_1"]);
         const auto insensitive_fg = get("insensitive_fg_color", rc["inactive_text_color"]);
-        LOGW("xfce-decor: palette bg=", bg, " fg=", fg, " selected_bg=", selected_bg,
+        LOGD("xfce-decor: palette bg=", bg, " fg=", fg, " selected_bg=", selected_bg,
             " insensitive_bg=", insensitive_bg);
 
         rc["active_text_color"] = selected_fg;
@@ -2343,7 +2345,8 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
 
             if (x + img.size.width + spacing < right_edge)
             {
-                wf::geometry_t geo{(double)x, (double)(y_offset + ((deco_top - img.size.height + 1) / 2)),
+                // Integer centering keeps buttons on whole pixels like xfwm4.
+                wf::geometry_t geo{(double)x, (double)(y_offset + ((deco_top - img.size.height + 1) / 2)), // NOLINT(bugprone-integer-division)
                     (double)img.size.width, (double)img.size.height};
                 buttons.push_back({*btn, geo});
                 x += img.size.width + spacing;
@@ -2369,7 +2372,8 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
             if (x - img.size.width - spacing > left_bound)
             {
                 x -= img.size.width + spacing;
-                wf::geometry_t geo{(double)x, (double)(y_offset + ((deco_top - img.size.height + 1) / 2)),
+                // Integer centering keeps buttons on whole pixels like xfwm4.
+                wf::geometry_t geo{(double)x, (double)(y_offset + ((deco_top - img.size.height + 1) / 2)), // NOLINT(bugprone-integer-division)
                     (double)img.size.width, (double)img.size.height};
                 buttons.push_back({*btn, geo});
             }
@@ -3211,6 +3215,16 @@ class wayfire_xfce_decoration : public wf::plugin_interface_t
         return xfconf_channel_get_bool(xfwm_channel, property.c_str(), fallback);
     }
 
+    // Dispatch pending GLib/DBus events so xfconf channel caches pick up
+    // external changes. Bounded to avoid spinning on a perpetually-ready source.
+    void pump_glib_events()
+    {
+        for (int i = 0; (i < 64) && g_main_context_pending(nullptr); i++)
+        {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+    }
+
     void schedule_theme_poll()
     {
         if (!reload_on_xfconf_change)
@@ -3221,6 +3235,12 @@ class wayfire_xfce_decoration : public wf::plugin_interface_t
         theme_poll_timer.disconnect();
         theme_poll_timer.set_timeout(1000, [=] ()
         {
+            // Wayfire runs no GLib main loop, so XfconfChannel caches are never
+            // refreshed by the DBus property-changed signal and the reads below
+            // return stale values until a compositor restart. Pump any pending
+            // GLib events first so xfconf-backed settings (borderless_maximize,
+            // titleless_maximize, xfwm theme, etc.) reflect their current value.
+            pump_glib_events();
             const auto next = read_configured_theme_name();
             const auto next_gtk = read_gtk_theme_name();
             const auto next_icon = read_icon_theme_name();
