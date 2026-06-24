@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<wayfire>
+	<plugin name="xfce-decor">
+		<_short>Xfce Decoration</_short>
+		<_long>Server-side decorations using the current Xfce/xfwm4 window decoration theme.</_long>
+		<category>Effects</category>
+		<option name="ignore_views" type="string">
+			<_short>Decoration disabled for specified window types</_short>
+			<_long>Disables window decoration for windows matching the specified criteria.</_long>
+			<default>none</default>
+		</option>
+		<option name="forced_views" type="string">
+			<_short>Force decorations for specified window types</_short>
+			<_long>Forces window decoration for windows matching the specified criteria, overriding client decoration preference.</_long>
+			<default>none</default>
+		</option>
+		<option name="fallback_theme" type="string">
+			<_short>Fallback theme</_short>
+			<_long>Theme to use when the configured xfwm4 theme cannot be loaded.</_long>
+			<default>Default</default>
+		</option>
+		<option name="reload_on_xfconf_change" type="bool">
+			<_short>Reload on Xfconf changes</_short>
+			<_long>Reload decorations when xfwm4 theme settings change in Xfconf.</_long>
+			<default>true</default>
+		</option>
+		<option name="force_app_icon" type="bool">
+			<_short>Always show app icon</_short>
+			<_long>Always attempt to show the application icon in the titlebar menu button, ignoring xfwm4 show_app_icon=false.</_long>
+			<default>false</default>
+		</option>
+	</plugin>
+</wayfire>
