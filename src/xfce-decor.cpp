@@ -1118,7 +1118,7 @@ struct xfwm_theme_t
     int title_shadow_active = 0;
     int title_shadow_inactive = 0;
 
-    static std::shared_ptr<xfwm_theme_t> load(const std::string& fallback_theme)
+    static std::shared_ptr<xfwm_theme_t> load(const std::string& fallback_theme, bool sync_with_gtk)
     {
         auto theme = std::make_shared<xfwm_theme_t>();
         theme->load_defaults();
@@ -1126,7 +1126,15 @@ struct xfwm_theme_t
         const auto configured = xfconf_string(XFWM4_CHANNEL, "/general/theme",
             fallback_theme.empty() ? DEFAULT_THEME : fallback_theme.c_str()).value_or(DEFAULT_THEME);
         const auto gtk_theme = read_current_gtk_theme_name();
-        std::vector<std::string> candidates = xfwm_theme_candidates_from_gtk(gtk_theme);
+        // By default honor the configured Window Manager Style theme (xfwm4
+        // /general/theme). Only derive candidates from the system-wide GTK theme
+        // when sync_style_with_theme is enabled.
+        std::vector<std::string> candidates;
+        if (sync_with_gtk)
+        {
+            candidates = xfwm_theme_candidates_from_gtk(gtk_theme);
+        }
+
         candidates.push_back(configured);
         if (!fallback_theme.empty())
         {
@@ -3063,6 +3071,7 @@ class wayfire_xfce_decoration : public wf::plugin_interface_t
     wf::option_wrapper_t<std::string> fallback_theme{"xfce-decor/fallback_theme"};
     wf::option_wrapper_t<bool> reload_on_xfconf_change{"xfce-decor/reload_on_xfconf_change"};
     wf::option_wrapper_t<bool> force_app_icon{"xfce-decor/force_app_icon"};
+    wf::option_wrapper_t<bool> sync_style_with_theme{"xfce-decor/sync_style_with_theme"};
     std::shared_ptr<xfwm_theme_t> theme;
     wf::wl_timer<false> theme_poll_timer;
     std::string observed_theme_name;
@@ -3117,6 +3126,7 @@ class wayfire_xfce_decoration : public wf::plugin_interface_t
     void init() override
     {
         force_app_icon.set_callback([=] () { reload_theme(); });
+        sync_style_with_theme.set_callback([=] () { reload_theme(); });
         reload_theme();
         observed_theme_name = read_configured_theme_name();
         observed_gtk_theme_name = read_gtk_theme_name();
@@ -3316,7 +3326,7 @@ class wayfire_xfce_decoration : public wf::plugin_interface_t
         observed_interface_font_name = read_interface_font_name();
         observed_borderless_maximize = read_xfwm_bool("borderless_maximize", true);
         observed_titleless_maximize = read_xfwm_bool("titleless_maximize", false);
-        theme = xfwm_theme_t::load(fallback_theme.value());
+        theme = xfwm_theme_t::load(fallback_theme.value(), sync_style_with_theme.value());
         theme->show_app_icon = theme->show_app_icon || force_app_icon.value();
         refresh_decorated_views_after_theme_change();
     }

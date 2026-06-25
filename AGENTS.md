@@ -99,7 +99,7 @@ Observed behavior:
 - Wayfire runs no GLib main loop, so an `XfconfChannel`'s local cache is never refreshed by the DBus `property-changed` signal: `xfconf_channel_get_*` keeps returning the value read when the channel was created until the GLib context is iterated. The theme poll timer pumps `g_main_context_iteration` before reading (`pump_glib_events`) so xfconf-backed options like `borderless_maximize`/`titleless_maximize` apply live instead of only after a compositor restart.
 - In Xfce Appearance, selecting a GTK theme does not always update `xfwm4:/general/theme`.
 - The "Set matching Xfwm4 theme if there is one" option only works if a matching theme has an `xfwm4/` directory.
-- Accent variants such as `Yaru-olive-dark` may not have matching xfwm4 assets. The plugin maps them to available family themes such as `Yaru-dark` or `Yaru`.
+- Accent variants such as `Yaru-olive-dark` may not have matching xfwm4 assets. When `sync_style_with_theme` is enabled, the plugin maps them to available family themes such as `Yaru-dark` or `Yaru`. By default (`sync_style_with_theme=false`) the configured `xfwm4:/general/theme` is used directly instead.
 
 Useful live checks:
 
@@ -119,13 +119,16 @@ gsettings get org.gnome.desktop.interface font-name
 
 ## Theme Selection Rules
 
-Decoration pixmaps should follow xfwm4-style assets first, with GTK theme names used as hints:
+By default the plugin honors the configured Window Manager Style theme. The
+GTK-derived candidates only apply when `xfce-decor/sync_style_with_theme` is
+enabled. Candidate order:
 
-1. Derive xfwm4 candidates from the current GTK theme.
+1. Only when `sync_style_with_theme` is enabled: derive xfwm4 candidates from the
+   current GTK theme.
    - Exact GTK theme name first, for example `Yaru-olive-dark`.
    - If it ends with `-dark`, try the family dark theme, for example `Yaru-dark`.
    - Try the family base theme, for example `Yaru`.
-2. Try configured `xfwm4:/general/theme`.
+2. Try configured `xfwm4:/general/theme` (this is the default starting point).
 3. Try configured plugin fallback theme.
 4. Try `Default-xhdpi` on HiDPI.
 5. Try `Default`.

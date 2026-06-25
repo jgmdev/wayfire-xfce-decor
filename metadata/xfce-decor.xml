@@ -29,5 +29,10 @@
 			<_long>Always attempt to show the application icon in the titlebar menu button, ignoring xfwm4 show_app_icon=false.</_long>
 			<default>false</default>
 		</option>
+		<option name="sync_style_with_theme" type="bool">
+			<_short>Sync Style with Theme</_short>
+			<_long>When enabled, derive the xfwm4 decoration theme from the system-wide GTK/Appearance theme (family fallbacks). When disabled, use the Window Manager Style theme (xfwm4 /general/theme) directly.</_long>
+			<default>false</default>
+		</option>
 	</plugin>
 </wayfire>

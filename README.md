@@ -107,6 +107,7 @@ forced_views = none
 fallback_theme = Default
 reload_on_xfconf_change = true
 force_app_icon = false
+sync_style_with_theme = false
 ```
 
 - `ignore_views`: Wayfire view matcher for windows that should not be decorated.
@@ -119,6 +120,11 @@ force_app_icon = false
   menu button, even when xfwm4 `show_app_icon` is disabled. This option reloads
   decorations when changed; it does not require a Wayfire restart after the
   updated plugin is already loaded.
+- `sync_style_with_theme`: when `false` (default), decorations use the Window
+  Manager Style theme (`xfwm4 /general/theme`) directly. When `true`, the
+  decoration theme is derived from the system-wide GTK/Appearance theme using
+  family fallbacks (for example `Yaru-olive-dark` -> `Yaru-dark` -> `Yaru`).
+  This option reloads decorations when changed.
 
 ## Xfce Settings Used
 
