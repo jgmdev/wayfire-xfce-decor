@@ -2861,12 +2861,14 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
 
             if (double_click_timer.is_connected())
             {
+                // Second press of a double-click: maximize on release without
+                // arming a move grab (otherwise the window follows the pointer
+                // after maximizing).
                 double_click_at_release = true;
-            } else
-            {
-                double_click_timer.set_timeout(300, [] () { return false; });
+                return;
             }
 
+            double_click_timer.set_timeout(300, [] () { return false; });
             grabbed = true;
             grab_origin = *current_input;
             return;
@@ -2875,6 +2877,7 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
         if (double_click_at_release)
         {
             double_click_at_release = false;
+            grabbed = false;
             toggle_maximize(WLR_EDGE_LEFT | WLR_EDGE_RIGHT | WLR_EDGE_TOP | WLR_EDGE_BOTTOM);
             return;
         }
