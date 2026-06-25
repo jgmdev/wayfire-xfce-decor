@@ -2311,10 +2311,18 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
                 state_name = "prelight";
             }
 
-            auto& img = theme->button_img(btn.button, maximized, state_name);
-            if (img)
+            // Some themes omit prelight/pressed button pixmaps; fall back to the
+            // base active/inactive pixmap so the button does not disappear on
+            // hover or press.
+            const image_t* img = &theme->button_img(btn.button, maximized, state_name);
+            if (!*img && (state_name != state))
             {
-                paint_image(cr, img, btn.geometry);
+                img = &theme->button_img(btn.button, maximized, state);
+            }
+
+            if (*img)
+            {
+                paint_image(cr, *img, btn.geometry);
                 if ((btn.button == BUTTON_MENU) && app_icon)
                 {
                     const double icon_w = app_icon.size.width;
