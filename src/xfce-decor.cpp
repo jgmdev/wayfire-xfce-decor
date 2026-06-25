@@ -2097,9 +2097,13 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
 
     int top_clip_for(bool active, bool maximized) const
     {
+        // Mirrors xfwm4 frameBorderTop() (frame.c) and xfwl frame_metrics():
+        // frame_border_top is only clipped from the titlebar when the window is
+        // maximized with borderless_maximize. Normal (and non-borderless) windows
+        // show the full title pixmap, so the clip is 0.
         if (!maximized || !theme->borderless_maximize)
         {
-            return theme->frame_border_top;
+            return 0;
         }
 
         if (theme->titleless_maximize)
@@ -2107,6 +2111,8 @@ class xfce_decoration_node_t : public wf::scene::node_t, public wf::pointer_inte
             return theme->top_height(active);
         }
 
+        // No installed xfwm4 theme ships a separate top-* strip; xfwm4/xfwl would
+        // clip that strip's height here when present, falling back to frame_border_top.
         return theme->frame_border_top;
     }
 

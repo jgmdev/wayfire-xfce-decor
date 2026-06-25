@@ -144,13 +144,18 @@ Important xfwm4 behaviors validated against `../xfwm4` (if not present can be
 cloned from https://gitlab.xfce.org/xfce/xfwm4 repository):
 
 - `frameDecorationTop()` is the full title pixmap height, usually `title-3-active` unless `title-active-stretch` exists.
-- `frameTop()` is `frameDecorationTop() - frame_border_top`.
-- `frame_border_top` must be subtracted exactly once from the client top margin.
-- The full title source pixmap is still painted; it is shifted/clipped by `frame_border_top`, not scaled shorter.
-- Buttons and title text are positioned relative to the full decoration-top height, then shifted by `-frame_border_top`.
+- `frameTop()` is `frameDecorationTop() - frameBorderTop()`.
+- `frameBorderTop()` (the titlebar clip) is `frame_border_top` **only** when the window is maximized with `borderless_maximize`; it is `0` for normal and non-borderless windows. This matches xfwm4 `frameBorderTop()` (frame.c) and xfwl `frame_metrics()` (`top_clip`). Clipping `frame_border_top` on normal windows truncates the titlebar (visible on `frame_border_top > 0` themes such as Arc family = 4 and Default = 5/6/9).
+- The full title source pixmap is still painted; it is shifted/clipped by the clip above, not scaled shorter.
+- Buttons and title text are positioned relative to the full decoration-top height, then shifted by `-clip`.
 - In maximized `borderless_maximize`, xfwm4 hides side/bottom borders and corner windows. The plugin should paint only the titlebar area.
 - Do not draw top-left/top-right corners in maximized `borderless_maximize`.
 - For non-maximized windows, paint top corners, titlebar, side borders, bottom corners, and bottom border.
+
+Another point of reference for decoration rendering using a wayland code path
+is `../xfwl`, if not present can be cloned from https://gitlab.xfce.org/xfce/xfwl
+repository. This is the new xfce4 wayland compositor that integrates code for
+window decorations.
 
 ## Button Pixmap Rules
 
